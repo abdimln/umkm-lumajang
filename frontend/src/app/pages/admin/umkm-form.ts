@@ -1,0 +1,261 @@
+import { Component, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { FormArray, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { catchError, filter, forkJoin, map, of, switchMap } from 'rxjs';
+import { AdminService } from '../../core/admin.service';
+import { MasterItem, Produk, UmkmDetail, UmkmRequest } from '../../core/models';
+import { UmkmService } from '../../core/umkm.service';
+import { errorMessage } from '../../core/utils';
+
+const URL_PATTERN = /^$|^https?:\/\/.+/;
+const PHONE_PATTERN = /^(\+62|62|0)\d{8,13}$/;
+
+@Component({
+  selector: 'app-umkm-form',
+  imports: [ReactiveFormsModule, RouterLink],
+  template: `
+    <div class="page-head">
+      <h1>{{ id() ? 'Ubah UMKM' : 'Tambah UMKM' }}</h1>
+      <a class="btn btn-outline" routerLink="/admin/umkm">Batal</a>
+    </div>
+
+    @if (loading()) {
+      <div class="status">Memuat data…</div>
+    } @else {
+      <form class="panel form" [formGroup]="form" (ngSubmit)="simpan()" novalidate>
+        @if (error()) { <div class="alert" role="alert">{{ error() }}</div> }
+
+        <h2>Informasi usaha</h2>
+        <div class="form-grid">
+          <div class="field span-2">
+            <label for="nama">Nama usaha *</label>
+            <input id="nama" formControlName="nama" maxlength="120" />
+            @if (bad('nama')) { <small class="field-error">Wajib diisi (maks. 120 karakter)</small> }
+          </div>
+          <div class="field">
+            <label for="kategoriId">Kategori *</label>
+            <select id="kategoriId" formControlName="kategoriId">
+              <option [ngValue]="0" disabled>Pilih kategori</option>
+              @for (k of kategori(); track k.id) { <option [ngValue]="k.id">{{ k.nama }}</option> }
+            </select>
+            @if (bad('kategoriId')) { <small class="field-error">Pilih kategori</small> }
+          </div>
+          <div class="field">
+            <label for="kecamatanId">Kecamatan *</label>
+            <select id="kecamatanId" formControlName="kecamatanId">
+              <option [ngValue]="0" disabled>Pilih kecamatan</option>
+              @for (k of kecamatan(); track k.id) { <option [ngValue]="k.id">{{ k.nama }}</option> }
+            </select>
+            @if (bad('kecamatanId')) { <small class="field-error">Pilih kecamatan</small> }
+          </div>
+          <div class="field">
+            <label for="pemilik">Nama pemilik *</label>
+            <input id="pemilik" formControlName="pemilik" maxlength="100" />
+            @if (bad('pemilik')) { <small class="field-error">Wajib diisi</small> }
+          </div>
+          <div class="field">
+            <label for="telepon">Telepon / WhatsApp *</label>
+            <input id="telepon" formControlName="telepon" inputmode="tel" placeholder="081234567890" />
+            @if (bad('telepon')) { <small class="field-error">Format tidak valid (contoh 081234567890)</small> }
+          </div>
+          <div class="field">
+            <label for="jamBuka">Jam buka</label>
+            <input id="jamBuka" formControlName="jamBuka" maxlength="50" />
+          </div>
+          <div class="field span-2">
+            <label for="alamat">Alamat *</label>
+            <input id="alamat" formControlName="alamat" maxlength="255" />
+            @if (bad('alamat')) { <small class="field-error">Wajib diisi</small> }
+          </div>
+          <div class="field span-2">
+            <label for="deskripsi">Deskripsi *</label>
+            <textarea id="deskripsi" rows="4" formControlName="deskripsi"></textarea>
+            @if (bad('deskripsi')) { <small class="field-error">Wajib diisi</small> }
+          </div>
+        </div>
+
+        <h2>Lokasi di peta</h2>
+        <p class="muted">Di Google Maps: klik kanan pada lokasi usaha, lalu klik angka koordinat untuk menyalin (latitude, longitude).</p>
+        <div class="form-grid">
+          <div class="field">
+            <label for="lat">Latitude *</label>
+            <input id="lat" type="number" step="any" formControlName="lat" />
+            @if (bad('lat')) { <small class="field-error">Antara -90 dan 90</small> }
+          </div>
+          <div class="field">
+            <label for="lng">Longitude *</label>
+            <input id="lng" type="number" step="any" formControlName="lng" />
+            @if (bad('lng')) { <small class="field-error">Antara -180 dan 180</small> }
+          </div>
+        </div>
+
+        <h2>Foto</h2>
+        <div class="field">
+          <label for="foto">URL foto utama</label>
+          <input id="foto" formControlName="foto" placeholder="https://..." />
+          @if (bad('foto')) { <small class="field-error">Harus diawali http:// atau https://</small> }
+        </div>
+        <div formArrayName="galeri">
+          @for (g of galeri.controls; track g; let i = $index) {
+            <div class="row-line">
+              <input [formControlName]="i" placeholder="URL foto galeri {{ i + 1 }}" [attr.aria-label]="'URL foto galeri ' + (i + 1)" />
+              <button type="button" class="btn btn-outline" (click)="hapusGaleri(i)">Hapus</button>
+            </div>
+            @if (g.invalid && g.touched) { <small class="field-error">Harus diawali http:// atau https://</small> }
+          }
+        </div>
+        @if (galeri.length < 10) {
+          <button type="button" class="btn btn-outline" (click)="tambahGaleri()">+ Foto galeri</button>
+        }
+
+        <h2>Produk</h2>
+        <div formArrayName="produk">
+          @for (p of produk.controls; track p; let i = $index) {
+            <div class="produk-row" [formGroupName]="i">
+              <input formControlName="nama" placeholder="Nama produk" [attr.aria-label]="'Nama produk ' + (i + 1)" />
+              <input type="number" min="0" formControlName="harga" placeholder="Harga (Rp)" [attr.aria-label]="'Harga produk ' + (i + 1)" />
+              <input formControlName="foto" placeholder="URL foto (opsional)" [attr.aria-label]="'URL foto produk ' + (i + 1)" />
+              <button type="button" class="btn btn-outline" (click)="hapusProduk(i)">Hapus</button>
+            </div>
+            @if (p.invalid && p.touched) { <small class="field-error">Isi nama, harga (≥ 0), dan URL foto yang valid</small> }
+          }
+        </div>
+        <button type="button" class="btn btn-outline" (click)="tambahProduk()">+ Produk</button>
+
+        <div class="form-actions">
+          <button class="btn btn-lg" type="submit" [disabled]="saving()">{{ saving() ? 'Menyimpan…' : 'Simpan' }}</button>
+          <a class="btn btn-lg btn-outline" routerLink="/admin/umkm">Batal</a>
+        </div>
+      </form>
+    }
+  `,
+})
+export class UmkmForm {
+  /** Terisi dari URL /admin/umkm/:id/edit. Kosong = mode tambah. */
+  readonly id = input<string>();
+
+  private readonly fb = inject(NonNullableFormBuilder);
+  private readonly admin = inject(AdminService);
+  private readonly api = inject(UmkmService);
+  private readonly router = inject(Router);
+
+  protected readonly kategori = toSignal(
+    this.admin.master('kategori').pipe(map((r) => r.data), catchError(() => of<MasterItem[]>([]))),
+    { initialValue: [] as MasterItem[] });
+  protected readonly kecamatan = toSignal(
+    this.admin.master('kecamatan').pipe(map((r) => r.data), catchError(() => of<MasterItem[]>([]))),
+    { initialValue: [] as MasterItem[] });
+
+  protected readonly loading = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly error = signal('');
+
+  protected readonly galeri = new FormArray<FormControl<string>>([]);
+  protected readonly produk = new FormArray<FormGroup>([]);
+
+  protected readonly form = this.fb.group({
+    nama: ['', [Validators.required, Validators.maxLength(120)]],
+    kategoriId: [0, [Validators.required, Validators.min(1)]],
+    kecamatanId: [0, [Validators.required, Validators.min(1)]],
+    pemilik: ['', [Validators.required, Validators.maxLength(100)]],
+    alamat: ['', [Validators.required, Validators.maxLength(255)]],
+    jamBuka: ['08.00 - 17.00', [Validators.maxLength(50)]],
+    telepon: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
+    deskripsi: ['', [Validators.required]],
+    foto: ['', [Validators.maxLength(500), Validators.pattern(URL_PATTERN)]],
+    lat: [-8.1335, [Validators.required, Validators.min(-90), Validators.max(90)]],
+    lng: [113.2225, [Validators.required, Validators.min(-180), Validators.max(180)]],
+    galeri: this.galeri,
+    produk: this.produk,
+  });
+
+  constructor() {
+    // Mode ubah: muat data UMKM + daftar master, lalu isi form
+    toObservable(this.id).pipe(
+      filter((id): id is string => !!id),
+      switchMap((id) => {
+        this.loading.set(true);
+        return forkJoin({
+          detail: this.api.get(id),
+          kat: this.admin.master('kategori'),
+          kec: this.admin.master('kecamatan'),
+        });
+      }),
+      takeUntilDestroyed(),
+    ).subscribe({
+      next: ({ detail, kat, kec }) => {
+        this.isi(detail.data, kat.data, kec.data);
+        this.loading.set(false);
+      },
+      error: (e) => {
+        this.error.set(errorMessage(e));
+        this.loading.set(false);
+      },
+    });
+  }
+
+  protected bad(path: string): boolean {
+    const c = this.form.get(path);
+    return !!c && c.invalid && c.touched;
+  }
+
+  protected tambahGaleri(): void {
+    this.galeri.push(this.fb.control('', [Validators.maxLength(500), Validators.pattern(URL_PATTERN)]));
+  }
+  protected hapusGaleri(i: number): void { this.galeri.removeAt(i); }
+
+  protected tambahProduk(p?: Produk): void {
+    this.produk.push(this.fb.group({
+      nama: [p?.nama ?? '', [Validators.required, Validators.maxLength(120)]],
+      harga: [p?.harga ?? 0, [Validators.required, Validators.min(0)]],
+      foto: [p?.foto ?? '', [Validators.maxLength(500), Validators.pattern(URL_PATTERN)]],
+    }));
+  }
+  protected hapusProduk(i: number): void { this.produk.removeAt(i); }
+
+  private isi(d: UmkmDetail, kat: MasterItem[], kec: MasterItem[]): void {
+    this.galeri.clear();
+    this.produk.clear();
+    d.galeri.forEach((url) => {
+      this.tambahGaleri();
+      this.galeri.at(this.galeri.length - 1).setValue(url);
+    });
+    d.produk.forEach((p) => this.tambahProduk(p));
+    this.form.patchValue({
+      nama: d.nama,
+      kategoriId: kat.find((k) => k.nama === d.kategori)?.id ?? 0,
+      kecamatanId: kec.find((k) => k.nama === d.kecamatan)?.id ?? 0,
+      pemilik: d.pemilik, alamat: d.alamat, jamBuka: d.jamBuka, telepon: d.telepon,
+      deskripsi: d.deskripsi, foto: d.foto, lat: d.lokasi.lat, lng: d.lokasi.lng,
+    });
+  }
+
+  protected simpan(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.error.set('Periksa kembali isian yang ditandai merah.');
+      return;
+    }
+    const v = this.form.getRawValue();
+    const body: UmkmRequest = {
+      nama: v.nama, kategoriId: v.kategoriId, kecamatanId: v.kecamatanId, pemilik: v.pemilik,
+      alamat: v.alamat, jamBuka: v.jamBuka, telepon: v.telepon, deskripsi: v.deskripsi,
+      foto: v.foto, lat: v.lat, lng: v.lng,
+      galeri: (v.galeri as string[]).filter((u) => u.trim() !== ''),
+      produk: v.produk as Produk[],
+    };
+
+    this.saving.set(true);
+    this.error.set('');
+    const id = this.id();
+    const request = id ? this.admin.update(id, body) : this.admin.create(body);
+    request.subscribe({
+      next: () => this.router.navigate(['/admin/umkm']),
+      error: (e) => {
+        this.saving.set(false);
+        this.error.set(errorMessage(e));
+      },
+    });
+  }
+}
