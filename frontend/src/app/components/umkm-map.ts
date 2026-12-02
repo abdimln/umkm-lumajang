@@ -40,9 +40,8 @@ export class UmkmMap {
     if (!this.map || !this.layer) return;
     this.layer.clearLayers();
 
-    const icon = L.divIcon({ className: 'pin', iconSize: [18, 18] });
     for (const u of items) {
-      L.marker([u.lokasi.lat, u.lokasi.lng], { icon })
+      L.marker([u.lokasi.lat, u.lokasi.lng], { icon: this.categoryIcon(u.kategori) })
         .bindPopup(this.popup(u))
         .addTo(this.layer);
     }
@@ -50,6 +49,41 @@ export class UmkmMap {
       const points = items.map((u): L.LatLngTuple => [u.lokasi.lat, u.lokasi.lng]);
       this.map.fitBounds(L.latLngBounds(points), { padding: [30, 30], maxZoom: 13 });
     }
+  }
+
+  private categoryIcon(kategori?: string): L.DivIcon {
+    const raw = (kategori ?? '').toLowerCase();
+
+    let emoji = '📍';
+    let key = 'default';
+
+    if (raw.includes('kopi') || raw.includes('kafe') || raw.includes('cafe')) {
+      emoji = '☕';
+      key = 'kopi';
+    } else if (raw.includes('kuliner') || raw.includes('makan') || raw.includes('warung')) {
+      emoji = '🍜';
+      key = 'kuliner';
+    } else if (raw.includes('oleh')) {
+      emoji = '🎁';
+      key = 'oleh';
+    } else if (raw.includes('fashion') || raw.includes('batik')) {
+      emoji = '👗';
+      key = 'fashion';
+    } else if (raw.includes('kerajinan')) {
+      emoji = '🎨';
+      key = 'kerajinan';
+    } else if (raw.includes('pertanian')) {
+      emoji = '🌱';
+      key = 'pertanian';
+    }
+
+    return L.divIcon({
+      className: 'custom-pin-wrap',
+      html: `<div class="pin-marker" data-kategori="${key}"><span>${emoji}</span></div>`,
+      iconSize: [40, 40],
+      iconAnchor: [20, 40],
+      popupAnchor: [0, -36],
+    });
   }
 
   /** Konten popup dibuat via DOM (textContent) agar aman dari XSS. */

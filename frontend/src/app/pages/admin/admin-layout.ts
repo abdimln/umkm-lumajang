@@ -4,37 +4,41 @@ import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <div class="admin-shell">
       <aside class="sidebar">
-        <a class="sidebar-brand" routerLink="/admin">UMKM Lumajang<small>Panel Admin</small></a>
+        <a class="sidebar-brand" routerLink="/admin">
+          <span>UMKM Lumajang</span>
+          <small>Panel Admin</small>
+        </a>
         <nav aria-label="Menu admin">
           <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dasbor</a>
           <a routerLink="/admin/umkm" routerLinkActive="active">Data UMKM</a>
+          <a routerLink="/admin/umkm/baru" routerLinkActive="active">Tambah UMKM</a>
           <a routerLink="/admin/master" routerLinkActive="active">Kategori &amp; Kecamatan</a>
-          <a routerLink="/" target="_blank">Lihat situs ↗</a>
+          <a routerLink="/admin/pengaduan" routerLinkActive="active">Pengaduan</a>
         </nav>
       </aside>
 
       <div class="admin-main">
         <header class="admin-topbar">
-          <span>Halo, <strong>{{ auth.nama() || 'Admin' }}</strong></span>
-          <button class="btn btn-outline" type="button" (click)="logout()">Keluar</button>
+          <a routerLink="/" target="_blank">Lihat situs publik</a>
+          <button type="button" class="btn btn-outline" (click)="keluar()">Keluar</button>
         </header>
-        <main class="admin-content">
+        <div class="admin-content">
           <router-outlet />
-        </main>
+        </div>
       </div>
     </div>
   `,
 })
 export class AdminLayout {
-  protected readonly auth = inject(AuthService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  protected logout(): void {
+  protected keluar(): void {
     this.auth.logout();
-    this.router.navigate(['/admin/login']);
+    this.router.navigateByUrl('/admin/login');
   }
 }

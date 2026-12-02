@@ -12,6 +12,11 @@ export const routes: Routes = [
     title: 'Profil UMKM - UMKM Lumajang',
     loadComponent: () => import('./pages/profil').then((m) => m.Profil),
   },
+  {
+    path: 'pengaduan',
+    title: 'Pengaduan, Kritik & Masukan - UMKM Lumajang',
+    loadComponent: () => import('./pages/pengaduan').then((m) => m.PengaduanPage),
+  },
   // ---- Admin ----
   {
     path: 'admin/login',
@@ -33,6 +38,8 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/admin/umkm-form').then((m) => m.UmkmForm) },
       { path: 'master', title: 'Kategori & Kecamatan - Admin UMKM',
         loadComponent: () => import('./pages/admin/master-data').then((m) => m.MasterData) },
+      { path: 'pengaduan', title: 'Kelola Pengaduan - Admin UMKM',
+        loadComponent: () => import('./pages/admin/pengaduan-admin').then((m) => m.PengaduanAdmin) },
     ],
   },
   { path: '**', redirectTo: '' },
