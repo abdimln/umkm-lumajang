@@ -11,7 +11,10 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 public interface UmkmRepository extends JpaRepository<Umkm, Long>, JpaSpecificationExecutor<Umkm> {
 
-    // Ambil kategori & kecamatan sekaligus (menghindari query berulang / N+1)
+    @Override
+    @EntityGraph(attributePaths = {"kategori", "kecamatan"})
+    List<Umkm> findAll();
+
     @Override
     @EntityGraph(attributePaths = {"kategori", "kecamatan"})
     List<Umkm> findAll(Specification<Umkm> spec, Sort sort);

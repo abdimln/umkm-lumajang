@@ -27,7 +27,12 @@ public class Produk {
     }
 
     public Long getId() { return id; }
+    public Umkm getUmkm() { return umkm; }
+    public void setUmkm(Umkm umkm) { this.umkm = umkm; }
     public String getNama() { return nama; }
+    public void setNama(String nama) { this.nama = nama; }
     public int getHarga() { return harga; }
+    public void setHarga(int harga) { this.harga = harga; }
     public String getFoto() { return foto; }
+    public void setFoto(String foto) { this.foto = foto; }
 }

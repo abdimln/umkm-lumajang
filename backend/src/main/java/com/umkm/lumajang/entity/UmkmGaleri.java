@@ -25,6 +25,10 @@ public class UmkmGaleri {
     }
 
     public Long getId() { return id; }
+    public Umkm getUmkm() { return umkm; }
+    public void setUmkm(Umkm umkm) { this.umkm = umkm; }
     public String getUrl() { return url; }
+    public void setUrl(String url) { this.url = url; }
     public int getUrutan() { return urutan; }
+    public void setUrutan(int urutan) { this.urutan = urutan; }
 }

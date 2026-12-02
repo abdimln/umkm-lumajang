@@ -33,7 +33,6 @@ public class Umkm {
     private double lat;
     private double lng;
 
-    // cascade + orphanRemoval: galeri & produk ikut tersimpan/terhapus bersama UMKM
     @OneToMany(mappedBy = "umkm", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("urutan ASC, id ASC")
     private List<UmkmGaleri> galeri = new ArrayList<>();
@@ -70,4 +69,24 @@ public class Umkm {
     public void setFoto(String foto) { this.foto = foto; }
     public void setLat(double lat) { this.lat = lat; }
     public void setLng(double lng) { this.lng = lng; }
+
+    public void replaceGaleri(List<UmkmGaleri> items) {
+        this.galeri.clear();
+        if (items != null) {
+            for (UmkmGaleri g : items) {
+                g.setUmkm(this);
+                this.galeri.add(g);
+            }
+        }
+    }
+
+    public void replaceProduk(List<Produk> items) {
+        this.produk.clear();
+        if (items != null) {
+            for (Produk p : items) {
+                p.setUmkm(this);
+                this.produk.add(p);
+            }
+        }
+    }
 }

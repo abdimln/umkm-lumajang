@@ -15,16 +15,26 @@ public class UmkmController {
         this.service = service;
     }
 
-    // GET /api/umkm?q=kopi&kecamatan=Tempeh&kategori=Pertanian
     @GetMapping("/umkm")
-    public ListResponse<UmkmRingkasDto> list(@RequestParam(required = false) String q,
-                                             @RequestParam(required = false) String kecamatan,
-                                             @RequestParam(required = false) String kategori) {
+    public ListResponse<UmkmRingkasDto> list(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String kecamatan,
+            @RequestParam(required = false) String kategori
+    ) {
         List<UmkmRingkasDto> data = service.search(q, kecamatan, kategori);
         return new ListResponse<>(data.size(), data);
     }
 
-    // GET /api/umkm/3
+    @GetMapping("/umkm/terdekat")
+    public ListResponse<UmkmRingkasDto> nearby(
+            @RequestParam double lat,
+            @RequestParam double lng,
+            @RequestParam(defaultValue = "10") double radiusKm
+    ) {
+        List<UmkmRingkasDto> data = service.findNearby(lat, lng, radiusKm);
+        return new ListResponse<>(data.size(), data);
+    }
+
     @GetMapping("/umkm/{id}")
     public ItemResponse<UmkmDetailDto> detail(@PathVariable Long id) {
         return new ItemResponse<>(service.findById(id));

@@ -13,73 +13,82 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-/** Semua error dikembalikan sebagai JSON: { "message": "..." } */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> notFound(ResourceNotFoundException e) {
-        return body(HttpStatus.NOT_FOUND, e.getMessage());
+    public ResponseEntity<?> notFound(ResourceNotFoundException e) {
+        return errorResponse(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<Map<String, Object>> noRoute(NoResourceFoundException e) {
-        return body(HttpStatus.NOT_FOUND, "Rute tidak ditemukan");
+    public ResponseEntity<?> noRoute(NoResourceFoundException e) {
+        return errorResponse(HttpStatus.NOT_FOUND, "Rute tidak ditemukan");
     }
 
     @ExceptionHandler(BadRequestException.class)
-    public ResponseEntity<Map<String, Object>> badRequest(BadRequestException e) {
-        return body(HttpStatus.BAD_REQUEST, e.getMessage());
+    public ResponseEntity<?> badRequest(BadRequestException e) {
+        return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
     @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<Map<String, Object>> conflict(ConflictException e) {
-        return body(HttpStatus.CONFLICT, e.getMessage());
+    public ResponseEntity<?> conflict(ConflictException e) {
+        return errorResponse(HttpStatus.CONFLICT, e.getMessage());
     }
 
     @ExceptionHandler(UnauthorizedException.class)
-    public ResponseEntity<Map<String, Object>> unauthorized(UnauthorizedException e) {
-        return body(HttpStatus.UNAUTHORIZED, e.getMessage());
+    public ResponseEntity<?> unauthorized(UnauthorizedException e) {
+        return errorResponse(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<?> maxUpload(MaxUploadSizeExceededException e) {
+        return errorResponse(HttpStatus.BAD_REQUEST, "Ukuran file upload melebihi batas maksimum yang diizinkan");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> invalid(MethodArgumentNotValidException e) {
+    public ResponseEntity<?> invalid(MethodArgumentNotValidException e) {
         Map<String, String> errors = new LinkedHashMap<>();
-        e.getBindingResult().getFieldErrors().forEach(fe -> errors.putIfAbsent(fe.getField(), fe.getDefaultMessage()));
+        e.getBindingResult().getFieldErrors()
+                .forEach(fe -> errors.putIfAbsent(fe.getField(), fe.getDefaultMessage()));
         String first = errors.values().stream().findFirst().orElse("Data tidak valid");
+
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("message", first);
         body.put("errors", errors);
-        return ResponseEntity.badRequest().body(body);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class})
-    public ResponseEntity<Map<String, Object>> badInput(Exception e) {
-        return body(HttpStatus.BAD_REQUEST, "Format data tidak valid");
+    public ResponseEntity<?> badInput(Exception e) {
+        return errorResponse(HttpStatus.BAD_REQUEST, "Format data tidak valid");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String, Object>> integrity(DataIntegrityViolationException e) {
+    public ResponseEntity<?> integrity(DataIntegrityViolationException e) {
         log.warn("Pelanggaran integritas data: {}", e.getMostSpecificCause().getMessage());
-        return body(HttpStatus.CONFLICT, "Data bentrok dengan data lain atau tidak valid");
+        return errorResponse(HttpStatus.CONFLICT, "Data bentrok dengan data lain atau tidak valid");
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    public ResponseEntity<Map<String, Object>> badMethod(HttpRequestMethodNotSupportedException e) {
-        return body(HttpStatus.METHOD_NOT_ALLOWED, "Metode tidak didukung");
+    public ResponseEntity<?> badMethod(HttpRequestMethodNotSupportedException e) {
+        return errorResponse(HttpStatus.METHOD_NOT_ALLOWED, "Metode tidak didukung");
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> other(Exception e) {
+    public ResponseEntity<?> other(Exception e) {
         log.error("Kesalahan tak terduga", e);
-        return body(HttpStatus.INTERNAL_SERVER_ERROR, "Terjadi kesalahan pada server");
+        return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Terjadi kesalahan pada server");
     }
 
-    private ResponseEntity<Map<String, Object>> body(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(Map.of("message", message));
+    private ResponseEntity<?> errorResponse(HttpStatus status, String message) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("message", message);
+        return ResponseEntity.status(status).body(body);
     }
 }

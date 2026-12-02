@@ -5,10 +5,11 @@ import com.umkm.lumajang.entity.*;
 import com.umkm.lumajang.exception.BadRequestException;
 import com.umkm.lumajang.exception.ResourceNotFoundException;
 import com.umkm.lumajang.repo.*;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Tambah / ubah / hapus UMKM oleh admin. */
 @Service
 @Transactional
 public class AdminUmkmService {
@@ -35,14 +36,14 @@ public class AdminUmkmService {
         Umkm umkm = umkmRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("UMKM tidak ditemukan"));
         apply(umkm, request);
-        return UmkmMapper.toDetail(umkm); // perubahan disimpan otomatis saat transaksi selesai
+        return UmkmMapper.toDetail(umkm);
     }
 
     public void delete(Long id) {
         if (!umkmRepository.existsById(id)) {
             throw new ResourceNotFoundException("UMKM tidak ditemukan");
         }
-        umkmRepository.deleteById(id); // galeri & produk ikut terhapus
+        umkmRepository.deleteById(id);
     }
 
     private void apply(Umkm u, UmkmRequest r) {
@@ -63,20 +64,29 @@ public class AdminUmkmService {
         u.setLat(r.lat());
         u.setLng(r.lng());
 
-        // Ganti seluruh galeri & produk dengan yang dikirim admin
-        u.getGaleri().clear();
+        List<UmkmGaleri> galeriBaru = new ArrayList<>();
         if (r.galeri() != null) {
             int urutan = 1;
             for (String url : r.galeri()) {
-                if (!blank(url)) u.getGaleri().add(new UmkmGaleri(u, url.trim(), urutan++));
+                if (!blank(url)) {
+                    galeriBaru.add(new UmkmGaleri(u, url.trim(), urutan++));
+                }
             }
         }
-        u.getProduk().clear();
+        u.replaceGaleri(galeriBaru);
+
+        List<Produk> produkBaru = new ArrayList<>();
         if (r.produk() != null) {
             for (ProdukRequest p : r.produk()) {
-                u.getProduk().add(new Produk(u, p.nama().trim(), p.harga(), blank(p.foto()) ? "" : p.foto().trim()));
+                produkBaru.add(new Produk(
+                        u,
+                        p.nama().trim(),
+                        p.harga(),
+                        blank(p.foto()) ? "" : p.foto().trim()
+                ));
             }
         }
+        u.replaceProduk(produkBaru);
     }
 
     private static boolean blank(String s) {

@@ -21,7 +21,7 @@ public class Pengaduan {
   private String kontak;
 
   @Column(nullable = false, length = 20)
-  private String jenis; // PENGADUAN | KRITIK | SARAN
+  private String jenis;
 
   @Column(length = 80)
   private String kecamatan;
@@ -37,6 +37,9 @@ public class Pengaduan {
 
   @Column(nullable = false, length = 25)
   private String status = "DITERIMA";
+
+  @Column(nullable = false)
+  private boolean tampil = true;
 
   @Column(name = "dibuat_pada", nullable = false)
   private LocalDateTime dibuatPada = LocalDateTime.now();
@@ -60,6 +63,8 @@ public class Pengaduan {
   public void setPesan(String pesan) { this.pesan = pesan; }
   public String getStatus() { return status; }
   public void setStatus(String status) { this.status = status; }
+  public boolean isTampil() { return tampil; }
+  public void setTampil(boolean tampil) { this.tampil = tampil; }
   public LocalDateTime getDibuatPada() { return dibuatPada; }
   public void setDibuatPada(LocalDateTime dibuatPada) { this.dibuatPada = dibuatPada; }
 }

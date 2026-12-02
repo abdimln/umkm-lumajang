@@ -14,11 +14,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 
-/**
- * Aturan akses:
- *  - Publik : GET /api/umkm, /api/kategori, /api/kecamatan, /api/health dan POST /api/auth/login
- *  - Admin  : seluruh /api/admin/** (wajib header "Authorization: Bearer <token>")
- */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -33,14 +28,25 @@ public class SecurityConfig {
         };
 
         http
-            .csrf(csrf -> csrf.disable()) // API stateless dengan token Bearer, bukan cookie
+            .csrf(csrf -> csrf.disable())
             .cors(Customizer.withDefaults())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/umkm", "/api/umkm/*", "/api/kategori", "/api/kecamatan", "/api/health").permitAll()
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/umkm",
+                    "/api/umkm/*",
+                    "/api/umkm/terdekat",
+                    "/api/kategori",
+                    "/api/kecamatan",
+                    "/api/health",
+                    "/api/pengaduan",
+                    "/uploads/**"
+                ).permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/pengaduan").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e.authenticationEntryPoint(unauthorized))
             .oauth2ResourceServer(o -> o

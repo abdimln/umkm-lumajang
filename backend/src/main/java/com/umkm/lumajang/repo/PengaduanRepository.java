@@ -6,5 +6,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PengaduanRepository extends JpaRepository<Pengaduan, Long> {
-  List<Pengaduan> findByJenis(String jenis, Sort sort);
+    List<Pengaduan> findByJenis(String jenis, Sort sort);
+
+    List<Pengaduan> findByTampilTrue(Sort sort);
+
+    List<Pengaduan> findByJenisAndTampilTrue(String jenis, Sort sort);
 }
