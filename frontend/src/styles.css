@@ -31,14 +31,14 @@ body {
   margin: 0;
   font-family: var(--font-body);
   color: var(--text);
-  background-color: #f4ead8;
+  background-color: var(--bg);
   background-image:
-    radial-gradient(circle at 12% 8%, rgba(194, 65, 12, 0.18) 0%, transparent 44%),
-    radial-gradient(circle at 88% 14%, rgba(21, 128, 61, 0.17) 0%, transparent 46%),
-    radial-gradient(circle at 78% 76%, rgba(180, 83, 9, 0.15) 0%, transparent 48%),
-    radial-gradient(circle at 18% 82%, rgba(15, 118, 110, 0.12) 0%, transparent 45%),
-    radial-gradient(rgba(140, 59, 0, 0.13) 1px, transparent 1px),
-    radial-gradient(rgba(30, 77, 43, 0.09) 1px, transparent 1px);
+    radial-gradient(circle at 10% 6%, rgba(30, 77, 43, 0.13) 0%, transparent 40%),
+    radial-gradient(circle at 90% 12%, rgba(140, 59, 0, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 82% 74%, rgba(217, 130, 43, 0.13) 0%, transparent 45%),
+    radial-gradient(circle at 16% 84%, rgba(30, 77, 43, 0.10) 0%, transparent 42%),
+    radial-gradient(rgba(140, 59, 0, 0.11) 1.1px, transparent 1.1px),
+    radial-gradient(rgba(30, 77, 43, 0.08) 1.1px, transparent 1.1px);
   background-size:
     100% 100%,
     100% 100%,
@@ -90,7 +90,8 @@ a:hover { color: var(--primary-dark); }
   flex-wrap: wrap;
   gap: 12px;
   padding: 16px 48px;
-  background: rgba(255, 253, 249, 0.96);
+  background: rgba(255, 253, 249, 0.94);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-soft);
   box-shadow: 0 2px 16px rgba(43, 29, 14, 0.04);
 }
@@ -185,7 +186,7 @@ a:hover { color: var(--primary-dark); }
 .hero-stat-box {
   padding: 14px 12px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(140, 59, 0, 0.14);
   box-shadow: 0 6px 16px rgba(43, 29, 14, 0.05);
   text-align: center;
@@ -277,7 +278,7 @@ a:hover { color: var(--primary-dark); }
   min-height: 42px;
   padding: 0 18px;
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   color: var(--text);
   border-radius: 999px;
   font: inherit;
@@ -311,7 +312,7 @@ a:hover { color: var(--primary-dark); }
   margin-bottom: 20px;
   padding: 12px 16px;
   border-radius: 14px;
-  background: rgba(255, 252, 245, 0.9);
+  background: rgba(255, 253, 249, 0.94);
   border: 1px solid rgba(140, 59, 0, 0.14);
 }
 .insight-badges {
@@ -366,7 +367,7 @@ a:hover { color: var(--primary-dark); }
   color: var(--text);
   padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.88);
   border: 1px solid rgba(60, 42, 24, 0.14);
   transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, transform 0.2s var(--ease-smooth);
 }
@@ -470,7 +471,7 @@ a:hover { color: var(--primary-dark); }
   gap: 6px;
   padding: 4px 11px;
   border-radius: 999px;
-  background: rgba(255, 252, 245, 0.9);
+  background: rgba(255, 253, 249, 0.94);
   border: 1px solid var(--border-soft);
   font-weight: 600;
 }
@@ -911,7 +912,7 @@ td { padding: 12px; border-bottom: 1px solid var(--placeholder); vertical-align:
   scroll-margin-top: 88px;
 }
 .pengaduan-panel {
-  background: #fffcf5;
+  background: rgba(255, 253, 249, 0.96);
   border: 1px solid rgba(122, 56, 12, 0.16);
   border-radius: 24px;
   padding: 32px;
