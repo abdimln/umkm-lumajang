@@ -2,60 +2,88 @@
 
 Aplikasi web direktori dan peta UMKM Kabupaten Lumajang untuk mencari usaha lokal berdasarkan nama/produk, kecamatan, dan kategori, melihat profil usaha, serta menghubungkan ke WhatsApp dan peta lokasi.
 
-## Gambaran Umum
-* **Halaman Utama:** Pencarian UMKM, filter kategori & kecamatan, daftar kartu usaha, dan peta lokasi interaktif.
-* **Halaman Profil:** Detail UMKM, galeri foto, produk & harga, tautan WhatsApp, dan penunjuk lokasi.
-* **Area Pengelola:** Halaman khusus pengelola untuk mengatur data UMKM, produk, kategori, kecamatan, serta ekspor data.
+## Fitur
+
+- Halaman utama dengan pencarian, filter, daftar kartu UMKM, dan peta interaktif.
+- Halaman profil berisi detail usaha, galeri foto, produk dan harga, WhatsApp, serta lokasi.
+- Area pengelola untuk mengatur data UMKM, produk, kategori, dan kecamatan.
 
 ## Teknologi
-* **Backend:** Java, Spring Boot, Maven, Spring Data JPA, Flyway
-* **Frontend:** Angular, TypeScript, Leaflet
-* **Database:** PostgreSQL
 
-## Menjalankan Proyek (Untuk Anggota Kelompok)
+- Backend: Java 21, Spring Boot, Maven, Spring Data JPA, dan Flyway.
+- Frontend: Angular 20, TypeScript, dan Leaflet.
+- Database: PostgreSQL 16.
 
-### 1. Ambil Kode Terbaru
+## Menjalankan di macOS
+
+Konfigurasi lingkungan:
+
+- macOS 26.0.1, Apple Silicon (`arm64`)
+- Node.js `24.16.0`, npm `11.13.0`
+- JDK `25.0.2` untuk menjalankan aplikasi yang ditargetkan ke Java 21
+- Maven `3.9.16`
+- PostgreSQL `16.15` di `localhost:5433`, database `umkm-lumajang`
+
+Pastikan PostgreSQL aktif dan database `umkm-lumajang` sudah dibuat. Kredensial database bergantung pada konfigurasi lokal Anda. Jangan menyimpan password asli ke repository.
+
+### Backend
+
+Dari direktori root proyek, jalankan di terminal:
+
 ```bash
-git clone [https://github.com/abdimln/umkm-lumajang.git](https://github.com/abdimln/umkm-lumajang.git)
-cd umkm-lumajang
-
-2. Jalankan Backend
-Pastikan database PostgreSQL sudah siap dan konfigurasi koneksi lokal sudah disesuaikan di lingkungan masing-masing (detail kredensial dibagikan di grup internal tim).
-
-Bash
 cd backend
+export DB_URL='jdbc:postgresql://localhost:5433/umkm-lumajang'
+export DB_USER='postgres'
+export DB_PASSWORD='password-postgres-anda'
+export SERVER_PORT=8080
 mvn spring-boot:run
+```
 
-3. Jalankan Frontend
-Bash
+Ganti `DB_USER` dan `DB_PASSWORD` jika role PostgreSQL Anda berbeda. API backend berjalan di `http://localhost:8080`. Flyway menerapkan migrasi skema dan data awal ketika backend terhubung ke database.
+
+Akun admin awal adalah `admin` / `admin123`. Untuk menggantinya sebelum aplikasi pertama kali membuat akun admin, atur variabel `ADMIN_USERNAME` dan `ADMIN_PASSWORD`.
+
+### Frontend
+
+Buka terminal kedua dari direktori root proyek:
+
+```bash
 cd frontend
 npm install
 npm start
-Alur Kerja Tim di GitHub
-Sebelum mulai ngoding (ambil update terbaru):
+```
 
-Bash
+Frontend berjalan di `http://localhost:4200` dan memanggil API di `http://localhost:8080/api`.
+
+## Konfigurasi backend
+
+| Variabel | Default lokal |
+| --- | --- |
+| `SERVER_PORT` | `8080` |
+| `DB_URL` | `jdbc:postgresql://localhost:5433/umkm-lumajang` |
+| `DB_USER` | `postgres` |
+| `DB_PASSWORD` | Kosong; isi dari environment lokal |
+| `CORS_ORIGINS` | `http://localhost:4200,http://127.0.0.1:4200` |
+| `ADMIN_USERNAME` | `admin` |
+| `ADMIN_PASSWORD` | `admin123` |
+| `JWT_SECRET` | Rahasia pengembangan; ganti untuk penggunaan selain lokal |
+
+## Alur kerja GitHub
+
+Ambil perubahan terbaru:
+
+```bash
 git checkout main
 git pull origin main
-Kirim perubahan ke GitHub:
+```
 
-Bash
-git status
-git add .
-git commit -m "pesan singkat perubahan"
-git push origin main
-Kerja di branch terpisah (opsional agar lebih aman):
+Kerjakan fitur di branch terpisah:
 
-Bash
+```bash
 git checkout -b nama-fitur
 git add .
 git commit -m "deskripsi perubahan"
 git push -u origin nama-fitur
+```
 
-Catatan Keamanan
-Jangan mengunggah kredensial asli, kunci rahasia, atau file sensitif ke repository publik.
-
-Koordinasikan perubahan struktur database atau konfigurasi penting dengan anggota tim sebelum di-push ke main.
-
-
----
+Jangan mengunggah kredensial database, kunci rahasia, atau file sensitif ke repository. Koordinasikan perubahan skema database dan konfigurasi penting dengan anggota tim sebelum digabungkan ke `main`.

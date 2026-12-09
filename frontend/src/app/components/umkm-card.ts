@@ -7,13 +7,21 @@ import { Photo } from './photo';
   selector: 'app-umkm-card',
   imports: [RouterLink, Photo],
   template: `
-    <article class="card">
-      <app-photo [url]="item().foto" [alt]="'Foto ' + item().nama" placeholder="[Foto UMKM]" />
-      <div class="card-body">
-        <strong>{{ item().nama }}</strong>
-        <span class="meta">{{ item().kategori }} · Kec. {{ item().kecamatan }}</span>
-        <span style="font-size: 14px">Telp/WA: {{ item().telepon }}</span>
-        <a [routerLink]="['/profil', item().id]">Lihat profil</a>
+    <article class="umkm-card">
+      <div class="umkm-card__frame">
+        <app-photo [url]="item().foto" [alt]="'Foto ' + item().nama" placeholder="[Foto UMKM]" />
+        <span class="umkm-card__script">{{ item().kategori }}</span>
+      </div>
+      <div class="umkm-card__body">
+        <strong class="umkm-card__title">{{ item().nama }}</strong>
+        <div class="umkm-card__facts">
+          <p><small>Kec.</small> <span>{{ item().kecamatan }}</span></p>
+          <p><small>Telp/WA</small> <span>{{ item().telepon }}</span></p>
+        </div>
+        <div class="umkm-card__foot">
+          <i class="umkm-card__barcode" aria-hidden="true"></i>
+          <a [routerLink]="['/profil', item().id]">Lihat profil</a>
+        </div>
       </div>
     </article>
   `,

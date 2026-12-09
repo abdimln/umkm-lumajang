@@ -63,7 +63,7 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
         <configuration>
-          <!-- Aman bila mesin menjalankan JDK eksperimental/baru -->
+          <!-- Mendukung runtime JDK 25 saat menjalankan proyek dengan target Java 21. -->
           <jvmArguments>-Dnet.bytebuddy.experimental=true</jvmArguments>
         </configuration>
       </plugin>

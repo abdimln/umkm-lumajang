@@ -27,13 +27,13 @@ interface ListState {
 
     .beranda-surface {
       min-height: 100vh;
-      background-color: #fbf5ea;
+      background-color: #f3e4cb;
       background-image:
-        radial-gradient(circle at 6% 3%, rgba(21, 83, 45, 0.14), transparent 36%),
-        radial-gradient(circle at 94% 8%, rgba(180, 83, 9, 0.14), transparent 40%),
-        radial-gradient(circle at 85% 62%, rgba(21, 128, 61, 0.11), transparent 42%),
-        radial-gradient(circle at 12% 84%, rgba(154, 52, 18, 0.12), transparent 40%),
-        linear-gradient(170deg, #fffdf9 0%, #fbf3e4 52%, #f3e4ca 100%);
+        radial-gradient(circle at 8% 4%, rgba(194, 65, 12, 0.24), transparent 44%),
+        radial-gradient(circle at 92% 10%, rgba(21, 128, 61, 0.22), transparent 46%),
+        radial-gradient(circle at 75% 58%, rgba(180, 83, 9, 0.18), transparent 48%),
+        radial-gradient(circle at 18% 82%, rgba(15, 118, 110, 0.16), transparent 45%),
+        linear-gradient(165deg, #fdf6e7 0%, #f4e3c4 48%, #e8d2ae 100%);
     }
 
     .hero-box {
@@ -41,46 +41,37 @@ interface ListState {
       margin-top: 24px;
       margin-bottom: 22px;
       padding: 34px 32px 30px;
-      border-radius: 24px;
-      background-color: #fffaf0;
-      background-image:
-        linear-gradient(
-          92deg,
-          rgba(255, 251, 243, 0.96) 0%,
-          rgba(255, 250, 240, 0.90) 46%,
-          rgba(255, 248, 235, 0.52) 76%,
-          rgba(255, 248, 235, 0.24) 100%
-        ),
-        url('/assets/bg-lumajang-hero.jpg');
-      background-size: cover;
-      background-position: right center;
-      background-repeat: no-repeat;
-      border: 1px solid rgba(20, 83, 45, 0.22);
-      box-shadow: 0 16px 32px -16px rgba(20, 83, 45, 0.22);
+      border-radius: 22px;
+      background: linear-gradient(135deg, #fffdf9 0%, #fbf0dc 62%, #f4e2c3 100%);
+      border: 1px solid rgba(140, 59, 0, 0.22);
+      box-shadow: 0 12px 26px -12px rgba(43, 29, 14, 0.14);
       overflow: hidden;
     }
 
     .hero-box::after {
       content: '';
       position: absolute;
-      inset: 0;
-      background: radial-gradient(
-        circle at 86% 24%,
-        rgba(255, 255, 255, 0.14),
-        transparent 52%
+      top: -48px;
+      right: -48px;
+      width: 190px;
+      height: 190px;
+      border-radius: 999px;
+      background: conic-gradient(
+        from 120deg,
+        rgba(194, 65, 12, 0.18),
+        rgba(21, 128, 61, 0.18),
+        rgba(180, 83, 9, 0.22),
+        rgba(194, 65, 12, 0.18)
       );
       pointer-events: none;
     }
 
     .hero-kicker {
-      position: relative;
-      z-index: 1;
       display: inline-block;
       margin-bottom: 12px;
       padding: 5px 12px;
       border-radius: 999px;
-      background: rgba(20, 83, 45, 0.14);
-      border: 1px solid rgba(20, 83, 45, 0.2);
+      background: rgba(21, 128, 61, 0.14);
       color: #14532d;
       font-size: 11px;
       font-weight: 700;
@@ -104,14 +95,14 @@ interface ListState {
       font-size: 40px;
       line-height: 1.15;
       font-weight: 800;
-      color: #14532d;
+      color: #24170b;
     }
 
     .hero-desc {
       margin: 0;
       font-size: 15px;
       line-height: 1.65;
-      color: #463726;
+      color: #56442f;
       max-width: 600px;
     }
 
@@ -125,11 +116,11 @@ interface ListState {
     .hero-meta-pill {
       padding: 5px 11px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid rgba(20, 83, 45, 0.18);
+      background: #ffffff;
+      border: 1px solid rgba(140, 59, 0, 0.18);
       font-size: 12px;
       font-weight: 600;
-      color: #1f3d2b;
+      color: #3d2c1b;
     }
 
     .hero-stats {
@@ -141,9 +132,8 @@ interface ListState {
     .hero-stat {
       padding: 14px 10px;
       border-radius: 14px;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid rgba(154, 52, 18, 0.22);
-      backdrop-filter: blur(4px);
+      background: #ffffff;
+      border: 1px solid rgba(140, 59, 0, 0.18);
       text-align: center;
     }
 
@@ -160,7 +150,7 @@ interface ListState {
       margin-top: 4px;
       font-size: 11px;
       font-weight: 600;
-      color: #463726;
+      color: #56442f;
     }
 
     .hero-box .search {
@@ -171,13 +161,13 @@ interface ListState {
     .skeleton-card {
       background: #ffffff;
       border-radius: 16px;
-      border: 1px solid rgba(20, 83, 45, 0.16);
+      border: 1px solid rgba(138, 107, 63, 0.2);
       overflow: hidden;
       padding-bottom: 16px;
     }
 
     .skeleton-shimmer {
-      background: linear-gradient(90deg, #ede4d3 25%, #faf4e8 50%, #ede4d3 75%);
+      background: linear-gradient(90deg, #efe4d0 25%, #f8f1e4 50%, #efe4d0 75%);
       background-size: 200% 100%;
       animation: skelShimmer 1.35s ease-in-out infinite;
     }
@@ -207,15 +197,6 @@ interface ListState {
       .hero-box {
         padding: 24px 18px 22px;
         border-radius: 18px;
-        background-image:
-          linear-gradient(
-            180deg,
-            rgba(255, 251, 243, 0.96) 0%,
-            rgba(255, 250, 240, 0.92) 68%,
-            rgba(255, 248, 235, 0.72) 100%
-          ),
-          url('/assets/bg-lumajang-hero.jpg');
-        background-position: center bottom;
       }
 
       .hero-top {

@@ -203,6 +203,16 @@ export type { JenisLaporan };
           <div class="pengaduan-cards-grid">
             @for (item of filteredItems(); track item.id) {
               <article class="pengaduan-item">
+                <div class="pengaduan-item-author">
+                  <span class="pengaduan-item-avatar" aria-hidden="true">
+                    {{ item.namaPelapor.charAt(0).toUpperCase() }}
+                  </span>
+                  <div class="pengaduan-item-identity">
+                    <strong>{{ item.namaPelapor }}</strong>
+                    <span>{{ item.dibuatPada }}</span>
+                  </div>
+                  <span class="pengaduan-item-quote-mark" aria-hidden="true">“</span>
+                </div>
                 <div class="pengaduan-item-header">
                   <span class="pengaduan-badge" [attr.data-jenis]="item.jenis">{{ item.jenis }}</span>
                   <span class="pengaduan-ticket">{{ item.kodeTiket }} · {{ item.status }}</span>
@@ -210,9 +220,8 @@ export type { JenisLaporan };
                 <h4 class="pengaduan-item-title">{{ item.judul }}</h4>
                 <p class="pengaduan-item-desc">{{ item.pesan }}</p>
                 <div class="pengaduan-item-footer">
-                  <span>Oleh <strong>{{ item.namaPelapor }}</strong></span>
                   @if (item.kecamatan) {
-                    <span>· Kec. {{ item.kecamatan }}</span>
+                    <span>Kec. {{ item.kecamatan }}</span>
                   }
                   @if (item.namaUmkm) {
                     <span>· {{ item.namaUmkm }}</span>
