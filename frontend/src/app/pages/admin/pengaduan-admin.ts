@@ -6,6 +6,7 @@ import {
 } from '../../core/pengaduan.service';
 
 type FilterTab = 'SEMUA' | JenisPengaduan | 'TERSEMBUNYI';
+type StatusFilter = 'SEMUA' | StatusPengaduan;
 
 @Component({
   selector: 'app-pengaduan-admin',
@@ -23,6 +24,25 @@ type FilterTab = 'SEMUA' | JenisPengaduan | 'TERSEMBUNYI';
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+    }
+
+    .admin-pgd-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .admin-pgd-search {
+      min-height: 38px;
+      min-width: 220px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
     }
 
     .admin-pgd-tab {
@@ -187,6 +207,31 @@ type FilterTab = 'SEMUA' | JenisPengaduan | 'TERSEMBUNYI';
             </button>
           }
         </div>
+
+        <div class="admin-pgd-filters">
+          <input
+            type="search"
+            class="admin-pgd-search"
+            placeholder="Cari tiket, pelapor, atau pesan…"
+            aria-label="Cari pengaduan"
+            [value]="searchQuery()"
+            (input)="searchQuery.set($any($event.target).value)"
+          />
+          <select
+            class="status-select"
+            aria-label="Filter status tiket"
+            [value]="statusFilter()"
+            (change)="statusFilter.set($any($event.target).value)"
+          >
+            <option value="SEMUA">Semua Status</option>
+            <option value="DITERIMA">DITERIMA</option>
+            <option value="DITINJAU">DITINJAU</option>
+            <option value="SELESAI">SELESAI</option>
+          </select>
+          @if (hasActiveFilter()) {
+            <button type="button" class="btn-mini" (click)="resetFilter()">Reset</button>
+          }
+        </div>
       </div>
 
       <div class="table-wrap">
@@ -275,6 +320,8 @@ type FilterTab = 'SEMUA' | JenisPengaduan | 'TERSEMBUNYI';
 export class PengaduanAdmin {
   protected readonly service = inject(PengaduanService);
   protected readonly activeTab = signal<FilterTab>('SEMUA');
+  protected readonly statusFilter = signal<StatusFilter>('SEMUA');
+  protected readonly searchQuery = signal('');
   protected readonly notif = signal('');
 
   protected readonly tabs: { label: string; value: FilterTab }[] = [
@@ -284,6 +331,13 @@ export class PengaduanAdmin {
     { label: 'Saran', value: 'SARAN' },
     { label: 'Disembunyikan', value: 'TERSEMBUNYI' },
   ];
+
+  protected readonly hasActiveFilter = computed(
+    () =>
+      this.activeTab() !== 'SEMUA' ||
+      this.statusFilter() !== 'SEMUA' ||
+      this.searchQuery().trim().length > 0,
+  );
 
   protected readonly totalTampil = computed(
     () => this.service.semuaItems().filter((x) => x.tampil).length,
@@ -295,11 +349,37 @@ export class PengaduanAdmin {
 
   protected readonly filteredItems = computed(() => {
     const tab = this.activeTab();
-    const list = this.service.semuaItems();
-    if (tab === 'SEMUA') return list;
-    if (tab === 'TERSEMBUNYI') return list.filter((x) => !x.tampil);
-    return list.filter((x) => x.jenis === tab);
+    const status = this.statusFilter();
+    const q = this.searchQuery().trim().toLowerCase();
+
+    return this.service.semuaItems().filter((x) => {
+      const matchTab =
+        tab === 'SEMUA' ||
+        (tab === 'TERSEMBUNYI' ? !x.tampil : x.jenis === tab);
+      const matchStatus = status === 'SEMUA' || x.status === status;
+      const matchQuery =
+        !q ||
+        [
+          x.kodeTiket,
+          x.namaPelapor,
+          x.kecamatan,
+          x.namaUmkm ?? '',
+          x.judul,
+          x.pesan,
+        ]
+          .join(' ')
+          .toLowerCase()
+          .includes(q);
+
+      return matchTab && matchStatus && matchQuery;
+    });
   });
+
+  protected resetFilter(): void {
+    this.activeTab.set('SEMUA');
+    this.statusFilter.set('SEMUA');
+    this.searchQuery.set('');
+  }
 
   protected toggleTampil(id: string): void {
     this.service.toggleTampil(id);

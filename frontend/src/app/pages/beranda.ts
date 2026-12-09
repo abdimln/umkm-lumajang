@@ -14,6 +14,7 @@ import { UmkmService } from '../core/umkm.service';
 interface ListState {
   loading: boolean;
   items: UmkmRingkas[];
+  total: number;
   error: string | null;
 }
 
@@ -225,22 +226,22 @@ interface ListState {
               </p>
               <div class="hero-meta-row">
                 <span class="hero-meta-pill">Kontak WhatsApp pemilik</span>
-                <span class="hero-meta-pill">15 kecamatan</span>
+                <span class="hero-meta-pill">{{ kecamatan().length }} kecamatan</span>
                 <span class="hero-meta-pill">Peta &amp; katalog produk</span>
               </div>
             </div>
 
             <div class="hero-stats" aria-label="Ringkasan data">
               <div class="hero-stat">
-                <strong>460+</strong>
+                <strong>{{ totalUmkmLabel() }}</strong>
                 <span>UMKM</span>
               </div>
               <div class="hero-stat">
-                <strong>15</strong>
+                <strong>{{ kecamatan().length }}</strong>
                 <span>Kecamatan</span>
               </div>
               <div class="hero-stat">
-                <strong>6</strong>
+                <strong>{{ kategori().length }}</strong>
                 <span>Kategori</span>
               </div>
             </div>
@@ -363,11 +364,16 @@ export class Beranda {
   protected readonly filters = signal<Filters>({ q: '', kecamatan: '', kategori: '' });
 
   protected readonly kategori = toSignal(
-    this.api.kategori().pipe(map((r) => r.data), catchError(() => of<string[]>([]))),
+    toObservable(this.api.dataVersion).pipe(
+      switchMap(() => this.api.kategori().pipe(map((r) => r.data), catchError(() => of<string[]>([])))),
+    ),
     { initialValue: [] as string[] },
   );
+
   protected readonly kecamatan = toSignal(
-    this.api.kecamatan().pipe(map((r) => r.data), catchError(() => of<string[]>([]))),
+    toObservable(this.api.dataVersion).pipe(
+      switchMap(() => this.api.kecamatan().pipe(map((r) => r.data), catchError(() => of<string[]>([])))),
+    ),
     { initialValue: [] as string[] },
   );
 
@@ -377,19 +383,42 @@ export class Beranda {
   ]);
 
   protected readonly state = toSignal(
-    toObservable(this.filters).pipe(
-      switchMap((f) =>
-        this.api.list(f).pipe(
-          map((r): ListState => ({ loading: false, items: r.data, error: null })),
-          startWith<ListState>({ loading: true, items: [], error: null }),
+    toObservable(
+      computed(() => ({
+        filters: this.filters(),
+        version: this.api.dataVersion(),
+      })),
+    ).pipe(
+      switchMap(({ filters }) =>
+        this.api.list(filters).pipe(
+          map(
+            (r): ListState => ({
+              loading: false,
+              items: r.data,
+              total: r.total ?? r.data.length,
+              error: null,
+            }),
+          ),
+          startWith<ListState>({ loading: true, items: [], total: 0, error: null }),
           catchError((e: HttpErrorResponse) =>
-            of<ListState>({ loading: false, items: [], error: e.error?.message ?? 'Server tidak merespons' }),
+            of<ListState>({
+              loading: false,
+              items: [],
+              total: 0,
+              error: e.error?.message ?? 'Server tidak merespons',
+            }),
           ),
         ),
       ),
     ),
-    { initialValue: { loading: true, items: [], error: null } as ListState },
+    { initialValue: { loading: true, items: [], total: 0, error: null } as ListState },
   );
+
+  protected readonly totalUmkmLabel = computed(() => {
+    if (this.state().loading) return '…';
+    const count = this.state().total || this.state().items.length;
+    return String(count);
+  });
 
   protected readonly mapItems = computed(() => this.state().items.slice(0, 60));
 

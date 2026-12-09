@@ -1,12 +1,17 @@
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, map, of, startWith } from 'rxjs';
-import { CountItem, Stats } from '../../core/models';
+import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { AdminService } from '../../core/admin.service';
+import { CountItem, Stats } from '../../core/models';
+import { UmkmService } from '../../core/umkm.service';
 import { errorMessage } from '../../core/utils';
 
-interface State { loading: boolean; stats: Stats | null; error: string; }
+interface State {
+  loading: boolean;
+  stats: Stats | null;
+  error: string;
+}
 
 @Component({
   selector: 'app-dashboard',
@@ -71,17 +76,48 @@ interface State { loading: boolean; stats: Stats | null; error: string; }
     }
   `,
 })
-export class Dashboard {
+export class Dashboard implements OnDestroy {
   private readonly admin = inject(AdminService);
+  private readonly umkmService = inject(UmkmService);
+  private readonly focusTick = signal(0);
+
+  private readonly onWindowFocus = (): void => {
+    this.focusTick.update((n) => n + 1);
+  };
+
+  private readonly onVisibilityChange = (): void => {
+    if (document.visibilityState === 'visible') {
+      this.focusTick.update((n) => n + 1);
+    }
+  };
 
   protected readonly state = toSignal(
-    this.admin.stats().pipe(
-      map((stats): State => ({ loading: false, stats, error: '' })),
-      startWith<State>({ loading: true, stats: null, error: '' }),
-      catchError((e) => of<State>({ loading: false, stats: null, error: errorMessage(e) })),
+    toObservable(
+      computed(() => ({
+        version: this.umkmService.dataVersion(),
+        focus: this.focusTick(),
+      })),
+    ).pipe(
+      switchMap(() =>
+        this.admin.stats().pipe(
+          map((stats): State => ({ loading: false, stats, error: '' })),
+          startWith<State>({ loading: true, stats: null, error: '' }),
+          catchError((e) => of<State>({ loading: false, stats: null, error: errorMessage(e) })),
+        ),
+      ),
     ),
     { initialValue: { loading: true, stats: null, error: '' } as State },
   );
+
+  constructor() {
+    window.addEventListener('focus', this.onWindowFocus);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+  }
+
+  ngOnDestroy(): void {
+    window.removeEventListener('focus', this.onWindowFocus);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+  }
 
   protected readonly maxKategori = computed(() => this.max(this.state().stats?.perKategori));
   protected readonly maxKecamatan = computed(() => this.max(this.state().stats?.perKecamatan));

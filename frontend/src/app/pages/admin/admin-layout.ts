@@ -14,7 +14,7 @@ import { AuthService } from '../../core/auth.service';
         </a>
         <nav aria-label="Menu admin">
           <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dasbor</a>
-          <a routerLink="/admin/umkm" routerLinkActive="active">Data UMKM</a>
+          <a routerLink="/admin/umkm" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Data UMKM</a>
           <a routerLink="/admin/umkm/baru" routerLinkActive="active">Tambah UMKM</a>
           <a routerLink="/admin/master" routerLinkActive="active">Kategori &amp; Kecamatan</a>
           <a routerLink="/admin/pengaduan" routerLinkActive="active">Pengaduan</a>

@@ -812,27 +812,32 @@ app-umkm-card:nth-child(even) .umkm-card {
   background: transparent !important;
   border: none !important;
 }
+
+.custom-pin-wrap:hover {
+  z-index: 600 !important;
+}
 .pin-marker {
   position: relative;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 50% 50% 50% 0;
   transform: rotate(-45deg);
+  transform-origin: center;
   background: var(--pin-bg, var(--primary));
-  border: 3px solid var(--white);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.32);
+  border: 2.5px solid var(--white);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.28);
   display: flex;
   align-items: center;
   justify-content: center;
   transition: transform 0.2s var(--ease-smooth), box-shadow 0.2s var(--ease-smooth);
 }
 .pin-marker:hover {
-  transform: rotate(-45deg) scale(1.15);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+  transform: rotate(-45deg) scale(1.12);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.36);
 }
 .pin-marker span {
   transform: rotate(45deg);
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1;
 }
 .pin { background: var(--primary); border: 3px solid var(--white); border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.45); }

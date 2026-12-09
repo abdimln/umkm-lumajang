@@ -1,12 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { tap } from 'rxjs';
 import { API_URL } from './config';
 import { ItemResponse, Jenis, MasterItem, Stats, UmkmDetail, UmkmRequest } from './models';
+import { UmkmService } from './umkm.service';
 
 /** Semua pemanggilan endpoint /api/admin/** (token ditambahkan oleh interceptor). */
 @Injectable({ providedIn: 'root' })
 export class AdminService {
   private readonly http = inject(HttpClient);
+  private readonly umkmService = inject(UmkmService);
   private readonly base = `${API_URL}/admin`;
 
   stats() {
@@ -14,22 +17,36 @@ export class AdminService {
   }
 
   create(body: UmkmRequest) {
-    return this.http.post<ItemResponse<UmkmDetail>>(`${this.base}/umkm`, body);
+    return this.http
+      .post<ItemResponse<UmkmDetail>>(`${this.base}/umkm`, body)
+      .pipe(tap(() => this.umkmService.notifyDataChanged()));
   }
+
   update(id: string | number, body: UmkmRequest) {
-    return this.http.put<ItemResponse<UmkmDetail>>(`${this.base}/umkm/${id}`, body);
+    return this.http
+      .put<ItemResponse<UmkmDetail>>(`${this.base}/umkm/${id}`, body)
+      .pipe(tap(() => this.umkmService.notifyDataChanged()));
   }
+
   remove(id: number) {
-    return this.http.delete<void>(`${this.base}/umkm/${id}`);
+    return this.http
+      .delete<void>(`${this.base}/umkm/${id}`)
+      .pipe(tap(() => this.umkmService.notifyDataChanged()));
   }
 
   master(jenis: Jenis) {
     return this.http.get<ItemResponse<MasterItem[]>>(`${this.base}/${jenis}`);
   }
+
   addMaster(jenis: Jenis, nama: string) {
-    return this.http.post<ItemResponse<MasterItem>>(`${this.base}/${jenis}`, { nama });
+    return this.http
+      .post<ItemResponse<MasterItem>>(`${this.base}/${jenis}`, { nama })
+      .pipe(tap(() => this.umkmService.notifyDataChanged()));
   }
+
   removeMaster(jenis: Jenis, id: number) {
-    return this.http.delete<void>(`${this.base}/${jenis}/${id}`);
+    return this.http
+      .delete<void>(`${this.base}/${jenis}/${id}`)
+      .pipe(tap(() => this.umkmService.notifyDataChanged()));
   }
 }

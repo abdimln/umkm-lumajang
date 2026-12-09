@@ -1,4 +1,14 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, effect, inject, input, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import * as L from 'leaflet';
 import { UmkmRingkas } from '../core/models';
@@ -16,38 +26,108 @@ export class UmkmMap {
   private readonly ready = signal(false);
   private map?: L.Map;
   private layer?: L.LayerGroup;
+  private resizeObserver?: ResizeObserver;
+  private lastBoundsKey = '';
 
   constructor() {
     afterNextRender(() => {
-      this.map = L.map(this.mapEl().nativeElement).setView([-8.1335, 113.2225], 10);
+      const container = this.mapEl().nativeElement;
+      this.map = L.map(container, { preferCanvas: true }).setView([-8.1335, 113.2225], 12);
+
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
         attribution: '&copy; OpenStreetMap',
       }).addTo(this.map);
+
       this.layer = L.layerGroup().addTo(this.map);
+
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => {
+          this.map?.invalidateSize({ animate: false });
+        });
+        this.resizeObserver.observe(container);
+      }
+
       this.ready.set(true);
+      requestAnimationFrame(() => {
+        this.map?.invalidateSize({ animate: false });
+        this.render(this.items());
+      });
     });
 
     effect(() => {
       const items = this.items();
-      if (this.ready()) this.render(items);
+      if (this.ready()) {
+        this.render(items);
+      }
     });
 
-    inject(DestroyRef).onDestroy(() => this.map?.remove());
+    inject(DestroyRef).onDestroy(() => {
+      this.resizeObserver?.disconnect();
+      this.map?.remove();
+    });
+  }
+
+  private hasValidCoords(u: UmkmRingkas): boolean {
+    const lat = Number(u.lokasi?.lat);
+    const lng = Number(u.lokasi?.lng);
+    return (
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      lat !== 0 &&
+      lng !== 0 &&
+      lat >= -9 &&
+      lat <= -7 &&
+      lng >= 112 &&
+      lng <= 115
+    );
   }
 
   private render(items: UmkmRingkas[]): void {
     if (!this.map || !this.layer) return;
     this.layer.clearLayers();
 
-    for (const u of items) {
-      L.marker([u.lokasi.lat, u.lokasi.lng], { icon: this.categoryIcon(u.kategori) })
-        .bindPopup(this.popup(u))
+    const validItems = items.filter((u) => this.hasValidCoords(u));
+
+    // Kelompokkan per koordinat agar pin yang sama persis tidak menumpuk dan menghitam
+    const grouped = new Map<string, { lat: number; lng: number; list: UmkmRingkas[] }>();
+    for (const u of validItems) {
+      const lat = Number(u.lokasi.lat);
+      const lng = Number(u.lokasi.lng);
+      const key = `${lat.toFixed(5)},${lng.toFixed(5)}`;
+      const entry = grouped.get(key);
+      if (entry) {
+        entry.list.push(u);
+      } else {
+        grouped.set(key, { lat, lng, list: [u] });
+      }
+    }
+
+    for (const group of grouped.values()) {
+      const first = group.list[0];
+      L.marker([group.lat, group.lng], { icon: this.categoryIcon(first.kategori) })
+        .bindPopup(this.popupGroup(group.list))
         .addTo(this.layer);
     }
-    if (items.length) {
-      const points = items.map((u): L.LatLngTuple => [u.lokasi.lat, u.lokasi.lng]);
-      this.map.fitBounds(L.latLngBounds(points), { padding: [30, 30], maxZoom: 13 });
+
+    this.map.invalidateSize({ animate: false });
+
+    const boundsKey = validItems
+      .map((u) => `${u.id}:${Number(u.lokasi.lat).toFixed(4)},${Number(u.lokasi.lng).toFixed(4)}`)
+      .join('|');
+
+    if (boundsKey !== this.lastBoundsKey) {
+      this.lastBoundsKey = boundsKey;
+
+      if (validItems.length === 1) {
+        const u = validItems[0];
+        this.map.setView([Number(u.lokasi.lat), Number(u.lokasi.lng)], 13, { animate: false });
+      } else if (validItems.length > 1) {
+        const points = validItems.map((u): L.LatLngTuple => [Number(u.lokasi.lat), Number(u.lokasi.lng)]);
+        this.map.fitBounds(L.latLngBounds(points), { padding: [32, 32], maxZoom: 12, animate: false });
+      } else {
+        this.map.setView([-8.1335, 113.2225], 12, { animate: false });
+      }
     }
   }
 
@@ -80,25 +160,56 @@ export class UmkmMap {
     return L.divIcon({
       className: 'custom-pin-wrap',
       html: `<div class="pin-marker" data-kategori="${key}"><span>${emoji}</span></div>`,
-      iconSize: [40, 40],
-      iconAnchor: [20, 40],
-      popupAnchor: [0, -36],
+      iconSize: [38, 38],
+      iconAnchor: [19, 38],
+      popupAnchor: [0, -34],
     });
   }
 
   /** Konten popup dibuat via DOM (textContent) agar aman dari XSS. */
-  private popup(u: UmkmRingkas): HTMLElement {
+  private popupGroup(list: UmkmRingkas[]): HTMLElement {
     const box = document.createElement('div');
-    const name = document.createElement('strong');
-    name.textContent = u.nama;
-    const link = document.createElement('a');
-    link.href = `/profil/${u.id}`;
-    link.textContent = 'Lihat profil';
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      this.router.navigate(['/profil', u.id]);
-    });
-    box.append(name, document.createElement('br'), link);
+    if (list.length === 1) {
+      const u = list[0];
+      const name = document.createElement('strong');
+      name.textContent = u.nama;
+      const link = document.createElement('a');
+      link.href = `/profil/${u.id}`;
+      link.textContent = 'Lihat profil';
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.router.navigate(['/profil', u.id]);
+      });
+      box.append(name, document.createElement('br'), link);
+      return box;
+    }
+
+    const heading = document.createElement('strong');
+    heading.textContent = `${list.length} UMKM di titik ini`;
+    box.appendChild(heading);
+
+    for (const u of list.slice(0, 8)) {
+      const row = document.createElement('div');
+      row.style.marginTop = '4px';
+      const link = document.createElement('a');
+      link.href = `/profil/${u.id}`;
+      link.textContent = u.nama;
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.router.navigate(['/profil', u.id]);
+      });
+      row.appendChild(link);
+      box.appendChild(row);
+    }
+
+    if (list.length > 8) {
+      const more = document.createElement('div');
+      more.style.marginTop = '4px';
+      more.style.fontSize = '12px';
+      more.textContent = `+${list.length - 8} UMKM lainnya`;
+      box.appendChild(more);
+    }
+
     return box;
   }
 }

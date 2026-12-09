@@ -1,6 +1,13 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { FormArray, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormArray,
+  FormControl,
+  FormGroup,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, filter, forkJoin, map, of, switchMap } from 'rxjs';
 import { AdminService } from '../../core/admin.service';
@@ -8,12 +15,39 @@ import { MasterItem, Produk, UmkmDetail, UmkmRequest } from '../../core/models';
 import { UmkmService } from '../../core/umkm.service';
 import { errorMessage } from '../../core/utils';
 
-const URL_PATTERN = /^$|^https?:\/\/.+/;
+const URL_PATTERN = /^$|^(https?:\/\/.+|data:image\/(jpeg|jpg|png|webp|gif);base64,.+)$/i;
 const PHONE_PATTERN = /^(\+62|62|0)\d{8,13}$/;
+const MAX_IMAGE_BYTES = 1.5 * 1024 * 1024;
 
 @Component({
   selector: 'app-umkm-form',
   imports: [ReactiveFormsModule, RouterLink],
+  styles: `
+    .photo-preview {
+      display: block;
+      width: 140px;
+      height: 96px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border, #d8c8b4);
+      margin-top: 8px;
+    }
+
+    .photo-thumb {
+      width: 56px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border, #d8c8b4);
+      flex-shrink: 0;
+    }
+
+    .btn-xs {
+      min-height: 36px;
+      padding: 0 12px;
+      font-size: 13px;
+    }
+  `,
   template: `
     <div class="page-head">
       <h1>{{ id() ? 'Ubah UMKM' : 'Tambah UMKM' }}</h1>
@@ -90,24 +124,61 @@ const PHONE_PATTERN = /^(\+62|62|0)\d{8,13}$/;
           </div>
         </div>
 
-        <h2>Foto</h2>
+        <h2>Foto &amp; Galeri</h2>
         <div class="field">
-          <label for="foto">URL foto utama</label>
-          <input id="foto" formControlName="foto" placeholder="https://..." />
-          @if (bad('foto')) { <small class="field-error">Harus diawali http:// atau https://</small> }
+          <label for="foto">Foto utama (URL atau upload file, maks. 1.5 MB)</label>
+          <div class="row-line" style="margin-bottom: 0">
+            <input id="foto" formControlName="foto" placeholder="https://... atau pilih file" />
+            <input
+              #mainPhotoInput
+              type="file"
+              accept="image/*"
+              class="sr-only"
+              (change)="onMainPhotoFile($event, mainPhotoInput)"
+            />
+            <button type="button" class="btn btn-outline btn-xs" (click)="mainPhotoInput.click()">
+              Upload foto
+            </button>
+          </div>
+          @if (bad('foto')) { <small class="field-error">Gunakan URL http(s):// atau file gambar valid</small> }
+          @if (form.controls.foto.value && !form.controls.foto.invalid) {
+            <img class="photo-preview" [src]="form.controls.foto.value" alt="Preview foto utama" />
+          }
         </div>
+
         <div formArrayName="galeri">
           @for (g of galeri.controls; track g; let i = $index) {
             <div class="row-line">
-              <input [formControlName]="i" placeholder="URL foto galeri {{ i + 1 }}" [attr.aria-label]="'URL foto galeri ' + (i + 1)" />
-              <button type="button" class="btn btn-outline" (click)="hapusGaleri(i)">Hapus</button>
+              @if (g.value && !g.invalid) {
+                <img class="photo-thumb" [src]="g.value" [alt]="'Preview galeri ' + (i + 1)" />
+              }
+              <input
+                [formControlName]="i"
+                placeholder="URL foto galeri {{ i + 1 }} atau upload file"
+                [attr.aria-label]="'URL foto galeri ' + (i + 1)"
+              />
+              <button type="button" class="btn btn-outline btn-xs" (click)="hapusGaleri(i)">Hapus</button>
             </div>
-            @if (g.invalid && g.touched) { <small class="field-error">Harus diawali http:// atau https://</small> }
+            @if (g.invalid && g.touched) { <small class="field-error">Gunakan URL http(s):// atau gambar valid</small> }
           }
         </div>
-        @if (galeri.length < 10) {
-          <button type="button" class="btn btn-outline" (click)="tambahGaleri()">+ Foto galeri</button>
-        }
+
+        <div class="row-line" style="gap: 10px">
+          @if (galeri.length < 10) {
+            <button type="button" class="btn btn-outline" (click)="tambahGaleri()">+ URL galeri</button>
+            <input
+              #galleryFilesInput
+              type="file"
+              accept="image/*"
+              multiple
+              class="sr-only"
+              (change)="onGalleryFiles($event, galleryFilesInput)"
+            />
+            <button type="button" class="btn btn-outline" (click)="galleryFilesInput.click()">
+              + Upload foto galeri
+            </button>
+          }
+        </div>
 
         <h2>Produk</h2>
         <div formArrayName="produk">
@@ -163,7 +234,7 @@ export class UmkmForm {
     jamBuka: ['08.00 - 17.00', [Validators.maxLength(50)]],
     telepon: ['', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
     deskripsi: ['', [Validators.required]],
-    foto: ['', [Validators.maxLength(500), Validators.pattern(URL_PATTERN)]],
+    foto: ['', [Validators.pattern(URL_PATTERN)]],
     lat: [-8.1335, [Validators.required, Validators.min(-90), Validators.max(90)]],
     lng: [113.2225, [Validators.required, Validators.min(-180), Validators.max(180)]],
     galeri: this.galeri,
@@ -171,28 +242,29 @@ export class UmkmForm {
   });
 
   constructor() {
-    // Mode ubah: muat data UMKM + daftar master, lalu isi form
-    toObservable(this.id).pipe(
-      filter((id): id is string => !!id),
-      switchMap((id) => {
-        this.loading.set(true);
-        return forkJoin({
-          detail: this.api.get(id),
-          kat: this.admin.master('kategori'),
-          kec: this.admin.master('kecamatan'),
-        });
-      }),
-      takeUntilDestroyed(),
-    ).subscribe({
-      next: ({ detail, kat, kec }) => {
-        this.isi(detail.data, kat.data, kec.data);
-        this.loading.set(false);
-      },
-      error: (e) => {
-        this.error.set(errorMessage(e));
-        this.loading.set(false);
-      },
-    });
+    toObservable(this.id)
+      .pipe(
+        filter((id): id is string => !!id),
+        switchMap((id) => {
+          this.loading.set(true);
+          return forkJoin({
+            detail: this.api.get(id),
+            kat: this.admin.master('kategori'),
+            kec: this.admin.master('kecamatan'),
+          });
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe({
+        next: ({ detail, kat, kec }) => {
+          this.isi(detail.data, kat.data, kec.data);
+          this.loading.set(false);
+        },
+        error: (e) => {
+          this.error.set(errorMessage(e));
+          this.loading.set(false);
+        },
+      });
   }
 
   protected bad(path: string): boolean {
@@ -200,49 +272,129 @@ export class UmkmForm {
     return !!c && c.invalid && c.touched;
   }
 
-  protected tambahGaleri(): void {
-    this.galeri.push(this.fb.control('', [Validators.maxLength(500), Validators.pattern(URL_PATTERN)]));
+  private readImageFile(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      if (!file.type.startsWith('image/')) {
+        reject(new Error('File harus berupa gambar.'));
+        return;
+      }
+      if (file.size > MAX_IMAGE_BYTES) {
+        reject(new Error(`Ukuran gambar "${file.name}" melebihi 1.5 MB.`));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ''));
+      reader.onerror = () => reject(new Error(`Gagal membaca file "${file.name}".`));
+      reader.readAsDataURL(file);
+    });
   }
-  protected hapusGaleri(i: number): void { this.galeri.removeAt(i); }
+
+  protected async onMainPhotoFile(event: Event, inputEl: HTMLInputElement): Promise<void> {
+    const file = inputEl.files?.[0];
+    inputEl.value = '';
+    if (!file) return;
+    this.error.set('');
+    try {
+      const dataUrl = await this.readImageFile(file);
+      this.form.controls.foto.setValue(dataUrl);
+      this.form.controls.foto.markAsTouched();
+    } catch (e) {
+      this.error.set((e as Error).message);
+    }
+  }
+
+  protected async onGalleryFiles(event: Event, inputEl: HTMLInputElement): Promise<void> {
+    const files = Array.from(inputEl.files ?? []);
+    inputEl.value = '';
+    if (!files.length) return;
+    this.error.set('');
+
+    const remainingSlots = Math.max(0, 10 - this.galeri.length);
+    const selectedFiles = files.slice(0, remainingSlots);
+
+    try {
+      for (const file of selectedFiles) {
+        const dataUrl = await this.readImageFile(file);
+        const ctrl = this.fb.control(dataUrl, [Validators.pattern(URL_PATTERN)]);
+        ctrl.markAsTouched();
+        this.galeri.push(ctrl);
+      }
+    } catch (e) {
+      this.error.set((e as Error).message);
+    }
+  }
+
+  protected tambahGaleri(initialValue = ''): void {
+    if (this.galeri.length >= 10) return;
+    this.galeri.push(this.fb.control(initialValue, [Validators.pattern(URL_PATTERN)]));
+  }
+
+  protected hapusGaleri(i: number): void {
+    this.galeri.removeAt(i);
+  }
 
   protected tambahProduk(p?: Produk): void {
-    this.produk.push(this.fb.group({
-      nama: [p?.nama ?? '', [Validators.required, Validators.maxLength(120)]],
-      harga: [p?.harga ?? 0, [Validators.required, Validators.min(0)]],
-      foto: [p?.foto ?? '', [Validators.maxLength(500), Validators.pattern(URL_PATTERN)]],
-    }));
+    this.produk.push(
+      this.fb.group({
+        nama: [p?.nama ?? '', [Validators.required, Validators.maxLength(120)]],
+        harga: [p?.harga ?? 0, [Validators.required, Validators.min(0)]],
+        foto: [p?.foto ?? '', [Validators.maxLength(500), Validators.pattern(URL_PATTERN)]],
+      }),
+    );
   }
-  protected hapusProduk(i: number): void { this.produk.removeAt(i); }
+
+  protected hapusProduk(i: number): void {
+    this.produk.removeAt(i);
+  }
 
   private isi(d: UmkmDetail, kat: MasterItem[], kec: MasterItem[]): void {
     this.galeri.clear();
     this.produk.clear();
-    d.galeri.forEach((url) => {
-      this.tambahGaleri();
-      this.galeri.at(this.galeri.length - 1).setValue(url);
-    });
+    d.galeri.forEach((url) => this.tambahGaleri(url));
     d.produk.forEach((p) => this.tambahProduk(p));
     this.form.patchValue({
       nama: d.nama,
       kategoriId: kat.find((k) => k.nama === d.kategori)?.id ?? 0,
       kecamatanId: kec.find((k) => k.nama === d.kecamatan)?.id ?? 0,
-      pemilik: d.pemilik, alamat: d.alamat, jamBuka: d.jamBuka, telepon: d.telepon,
-      deskripsi: d.deskripsi, foto: d.foto, lat: d.lokasi.lat, lng: d.lokasi.lng,
+      pemilik: d.pemilik,
+      alamat: d.alamat,
+      jamBuka: d.jamBuka,
+      telepon: d.telepon,
+      deskripsi: d.deskripsi,
+      foto: d.foto,
+      lat: d.lokasi.lat,
+      lng: d.lokasi.lng,
     });
   }
 
+  private cleanPhone(raw: string): string {
+    return raw.replace(/[\s-]/g, '').trim();
+  }
+
   protected simpan(): void {
+    const cleanedPhone = this.cleanPhone(this.form.controls.telepon.value);
+    this.form.controls.telepon.setValue(cleanedPhone);
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.error.set('Periksa kembali isian yang ditandai merah.');
       return;
     }
+
     const v = this.form.getRawValue();
     const body: UmkmRequest = {
-      nama: v.nama, kategoriId: v.kategoriId, kecamatanId: v.kecamatanId, pemilik: v.pemilik,
-      alamat: v.alamat, jamBuka: v.jamBuka, telepon: v.telepon, deskripsi: v.deskripsi,
-      foto: v.foto, lat: v.lat, lng: v.lng,
-      galeri: (v.galeri as string[]).filter((u) => u.trim() !== ''),
+      nama: v.nama,
+      kategoriId: v.kategoriId,
+      kecamatanId: v.kecamatanId,
+      pemilik: v.pemilik,
+      alamat: v.alamat,
+      jamBuka: v.jamBuka,
+      telepon: v.telepon,
+      deskripsi: v.deskripsi,
+      foto: v.foto,
+      lat: v.lat,
+      lng: v.lng,
+      galeri: (v.galeri as string[]).map((u) => u.trim()).filter((u) => u !== ''),
       produk: v.produk as Produk[],
     };
 
@@ -250,6 +402,7 @@ export class UmkmForm {
     this.error.set('');
     const id = this.id();
     const request = id ? this.admin.update(id, body) : this.admin.create(body);
+
     request.subscribe({
       next: () => this.router.navigate(['/admin/umkm']),
       error: (e) => {
